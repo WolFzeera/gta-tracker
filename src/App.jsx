@@ -7,11 +7,13 @@ import {
   Search,
   X,
   UserCheck,
+  Download,
   ChevronsUpDown,
   CheckCircle2
 } from 'lucide-react';
 import { TROPHIES } from './data/trophies';
 import { useTrackerState, getChecklist100Summary } from './hooks/useTrackerState';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { BrandLogo } from './components/BrandLogo';
 import { HeroBanner } from './components/HeroBanner';
 import { TrophyCard } from './components/TrophyCard';
@@ -72,6 +74,7 @@ export default function App() {
   const [hideDone, setHideDone] = useState(false);
   const [expandedIds, setExpandedIds] = useState({ 'estranhos-e-doidos': false });
   const [showBackupModal, setShowBackupModal] = useState(false);
+  const { canInstall, promptInstall } = usePwaInstall();
 
   const completedCount = useMemo(
     () => TROPHIES.filter((t) => state.completedTrophies[t.id]).length,
@@ -212,6 +215,17 @@ export default function App() {
           </nav>
 
           <div className="header-actions">
+            {canInstall && (
+              <button
+                type="button"
+                className="icon-btn icon-btn--pink"
+                onClick={promptInstall}
+                title="Instalar GTA Tracker como aplicativo"
+              >
+                <Download size={16} />
+                <span className="btn-label">Instalar App</span>
+              </button>
+            )}
             <button
               type="button"
               className="icon-btn icon-btn--accent"
