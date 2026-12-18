@@ -700,74 +700,6 @@ export function useTrackerState() {
     [showToast]
   );
 
-  const applyImportedTrophies = useCallback(
-    (trophyIds, mode = 'merge', importedLabel = '') => {
-      if (!Array.isArray(trophyIds)) return;
-
-      setState((prev) => {
-        const nextCompleted = mode === 'replace' ? {} : { ...prev.completedTrophies };
-        const nextSubChecks = { ...prev.subChecks };
-        const nextSubCounters = { ...prev.subCounters };
-
-        for (const id of trophyIds) {
-          const trophy = TROPHIES.find((t) => t.id === id);
-          if (!trophy) continue;
-          nextCompleted[trophy.id] = true;
-
-          // Sync linked Checklist 100% thresholds when imported
-          const shared = SHARED_COUNTER_LINKS.find((l) => l.trophyId === trophy.id);
-          if (shared) {
-            const bumped = Math.max(
-              Number(nextSubCounters[shared.trophyId] || 0),
-              Number(nextSubCounters[shared.c100Id] || 0),
-              shared.trophyTarget
-            );
-            nextSubCounters[shared.trophyId] = bumped;
-            nextSubCounters[shared.c100Id] = bumped;
-          }
-
-          for (const link of C100_TO_TROPHY_THRESHOLDS) {
-            if (link.trophyId === trophy.id && link.c100Id !== 'c100-bancos') {
-              const cur = Number(nextSubCounters[link.c100Id] || 0);
-              if (cur < link.threshold) nextSubCounters[link.c100Id] = link.threshold;
-            }
-          }
-        }
-
-        // Sync story completion check if all 12 story trophies or final mission are unlocked
-        if (
-          nextCompleted['tem-que-saber-a-hora-de-sair'] ||
-          STORY_TROPHY_IDS.every((sid) => nextCompleted[sid])
-        ) {
-          nextSubChecks['c100-historia'] = true;
-          for (const sid of STORY_TROPHY_IDS) nextCompleted[sid] = true;
-        } else if (mode === 'replace') {
-          delete nextSubChecks['c100-historia'];
-        }
-
-        const nextState = {
-          ...prev,
-          profileName: importedLabel ? importedLabel : prev.profileName,
-          completedTrophies: nextCompleted,
-          subChecks: nextSubChecks,
-          subCounters: nextSubCounters,
-          updatedAt: new Date().toISOString()
-        };
-
-        syncLongaEstrada(nextState, []);
-        syncPlatinum(nextState.completedTrophies);
-
-        return nextState;
-      });
-
-      showToast(
-        'Progresso Importado',
-        `${trophyIds.length} conquistas sincronizadas${importedLabel ? ` (${importedLabel})` : ''}.`
-      );
-    },
-    [showToast]
-  );
-
   const resetAll = useCallback(() => {
     setState({ ...DEFAULT_STATE, updatedAt: new Date().toISOString() });
     showToast('Progresso Zerado', 'Todas as marcações foram limpas.');
@@ -783,7 +715,6 @@ export function useTrackerState() {
     setSubCounter,
     toggleMapFound,
     setProfileName,
-    applyImportedTrophies,
     exportBackup,
     importBackup,
     resetAll

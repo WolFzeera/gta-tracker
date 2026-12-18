@@ -7,7 +7,6 @@ import {
   Search,
   X,
   UserCheck,
-  Gamepad2,
   ChevronsUpDown,
   CheckCircle2
 } from 'lucide-react';
@@ -19,7 +18,6 @@ import { TrophyCard } from './components/TrophyCard';
 import { Checklist100View } from './components/Checklist100View';
 import { RoadmapView } from './components/RoadmapView';
 import { BackupModal } from './components/BackupModal';
-import { ImportProfileModal } from './components/ImportProfileModal';
 
 const InteractiveMapView = lazy(() =>
   import('./components/InteractiveMapView').then((m) => ({ default: m.InteractiveMapView }))
@@ -61,7 +59,6 @@ export default function App() {
     setSubCounter,
     toggleMapFound,
     setProfileName,
-    applyImportedTrophies,
     exportBackup,
     importBackup,
     resetAll
@@ -75,7 +72,6 @@ export default function App() {
   const [hideDone, setHideDone] = useState(false);
   const [expandedIds, setExpandedIds] = useState({ 'estranhos-e-doidos': false });
   const [showBackupModal, setShowBackupModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
 
   const completedCount = useMemo(
     () => TROPHIES.filter((t) => state.completedTrophies[t.id]).length,
@@ -216,14 +212,6 @@ export default function App() {
           </nav>
 
           <div className="header-actions">
-            <button
-              type="button"
-              className="icon-btn icon-btn--pink"
-              onClick={() => setShowImportModal(true)}
-            >
-              <Gamepad2 size={16} />
-              <span className="btn-label">Importar Xbox/PSN</span>
-            </button>
             <button
               type="button"
               className="icon-btn icon-btn--accent"
@@ -428,13 +416,6 @@ export default function App() {
           onExport={exportBackup}
           onImport={importBackup}
           onReset={resetAll}
-        />
-      )}
-
-      {showImportModal && (
-        <ImportProfileModal
-          onClose={() => setShowImportModal(false)}
-          onApplyImport={applyImportedTrophies}
         />
       )}
 

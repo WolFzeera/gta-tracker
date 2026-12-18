@@ -12,7 +12,6 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "lucide-react": "^1.94.0",
-    "psn-api": "^2.18.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
