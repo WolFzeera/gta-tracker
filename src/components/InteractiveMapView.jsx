@@ -129,7 +129,9 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
   const [activeKinds, setActiveKinds] = useState(() => new Set(ESSENTIAL_100_KINDS));
   const [search, setSearch] = useState('');
   const [hideFound, setHideFound] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 960 : true
+  );
   const [fullscreen, setFullscreen] = useState(false);
   const [selectedLoc, setSelectedLoc] = useState(null);
   const [hoveredInfo, setHoveredInfo] = useState(null);
@@ -222,7 +224,8 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
     };
 
     map.on('click', (e) => {
-      const hit = findNearestVisiblePin(e.containerPoint, 18);
+      const hitRadius = window.innerWidth <= 960 ? 26 : 18;
+      const hit = findNearestVisiblePin(e.containerPoint, hitRadius);
       if (hit) {
         setSelectedLoc(hit.loc);
       } else {
@@ -232,6 +235,7 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
 
     let rafHover = 0;
     map.on('mousemove', (e) => {
+      if (window.innerWidth <= 960) return;
       if (rafHover) return;
       rafHover = requestAnimationFrame(() => {
         rafHover = 0;
@@ -251,9 +255,24 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
       setHoveredInfo(null);
     });
 
+    // Ensure Leaflet always recalculates canvas dimensions on mobile mount / rotation / resize
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      ro.observe(el);
+    }
+
+    const initResizeTimer = setTimeout(() => {
+      map.invalidateSize({ animate: false });
+    }, 120);
+
     mapRef.current = map;
 
     return () => {
+      clearTimeout(initResizeTimer);
+      if (ro) ro.disconnect();
       if (rafHover) cancelAnimationFrame(rafHover);
       map.remove();
       mapRef.current = null;
@@ -380,6 +399,9 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
 
   const handleSelectSearchResult = (loc) => {
     setSelectedLoc(loc);
+    if (window.innerWidth <= 960) {
+      setSidebarOpen(false);
+    }
     flyTo(loc.x, loc.y, 4);
   };
 
@@ -452,6 +474,13 @@ export function InteractiveMapView({ state, onToggleMapFound }) {
 
   return (
     <section className={`map-workspace ${fullscreen ? 'map-workspace--fullscreen' : ''}`} aria-label="Mapa interativo de Leonida">
+      {sidebarOpen && (
+        <div
+          className="map-drawer-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
       <aside className={`map-sidebar ${sidebarOpen ? '' : 'map-sidebar--collapsed'}`}>
         <div className="map-sidebar__head">
           <div>
